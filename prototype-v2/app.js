@@ -1,6 +1,26 @@
 const appRoot = document.getElementById("app");
 const annotationRoot = document.getElementById("annotation-root");
 
+function installGlobalClickDebug() {
+  if (typeof document === "undefined" || window.__datingGlobalClickDebugBound) return;
+  window.__datingGlobalClickDebugBound = true;
+  document.addEventListener("click", function(event) {
+    var target = event.target;
+    if (!target || typeof target.closest !== "function") return;
+
+    console.log("[global-click-debug]", {
+      tag: target.tagName,
+      className: target.className,
+      moduleId: target.closest("[data-module-id]")?.dataset?.moduleId,
+      chatThread: target.closest("[data-chat-thread-id]")?.dataset?.chatThreadId,
+      meAction: target.closest("[data-me-action]")?.dataset?.meAction,
+      discoverUser: target.closest("[data-discover-user-id]")?.dataset?.discoverUserId
+    });
+  }, true);
+}
+
+installGlobalClickDebug();
+
 /* ========== Toast ========== */
 var toastTimer = null;
 
@@ -1549,7 +1569,7 @@ function renderDiscoverPage() {
         </button>
       </header>
 
-      <section class="${getModuleClass("discover_card", "swipe-card")}" data-module-id="discover_card" onclick="console.log('[click-debug] discover card clicked', '${user.id}'); if (handleAnnotatedModuleClick(event, 'discover_card')) { console.log('[route-debug] openProfileDetail called', '${user.id}'); openProfile('${user.id}'); }">
+      <section class="${getModuleClass("discover_card", "swipe-card")}" data-module-id="discover_card" data-discover-user-id="${user.id}" onclick="console.log('[click-debug] discover card clicked', '${user.id}'); if (handleAnnotatedModuleClick(event, 'discover_card')) { console.log('[route-debug] openProfileDetail called', '${user.id}'); openProfile('${user.id}'); }">
         ${renderAvatarImg(user, "", user.name)}
         <div class="card-gradient"></div>
         <button class="card-profile-btn" onclick="event.stopPropagation(); console.log('[click-debug] discover card clicked', '${user.id}'); console.log('[route-debug] openProfileDetail called', '${user.id}'); openProfile('${user.id}')" aria-label="View profile">
@@ -1922,7 +1942,7 @@ function renderChatPage() {
         </button>
 
         ${legacyChatThreads.map((thread, index) => `
-          <button class="${getModuleClass(thread.locked ? "chat_paid_message" : "chat_primary", `chat-message-row ${thread.locked ? "locked-row" : ""}`)}" data-module-id="${thread.locked ? "chat_paid_message" : "chat_primary"}" onclick="${thread.locked ? "if (handleAnnotatedModuleClick(event, 'chat_paid_message')) openChatPaywall()" : `console.log('[click-debug] chat thread clicked', '${thread.id}'); if (handleAnnotatedModuleClick(event, 'chat_primary')) { console.log('[route-debug] openChatThread called', '${thread.id}'); openChatThread('${thread.id}'); }`}">
+          <button class="${getModuleClass(thread.locked ? "chat_paid_message" : "chat_primary", `chat-message-row ${thread.locked ? "locked-row" : ""}`)}" data-module-id="${thread.locked ? "chat_paid_message" : "chat_primary"}" data-chat-thread-id="${thread.id}" onclick="${thread.locked ? "if (handleAnnotatedModuleClick(event, 'chat_paid_message')) openChatPaywall()" : `console.log('[click-debug] chat thread clicked', '${thread.id}'); if (handleAnnotatedModuleClick(event, 'chat_primary')) { console.log('[route-debug] openChatThread called', '${thread.id}'); openChatThread('${thread.id}'); }`}">
             <span class="chat-message-avatar ${index === 2 ? "brand-avatar" : ""}" style="${index === 2 ? "" : `background-image:url('${thread.avatar}')`}">
               ${index === 2 ? "DATING" : ""}
               ${thread.online ? `<i class="online-dot"></i>` : ""}
@@ -2238,7 +2258,7 @@ function renderVerifyIdentityPage() {
 function renderMePage() {
   const premiumCardHtml = `
     <div class="${getModuleClass('me_primary', 'settings-premium')}" data-module-id="me_primary" onclick="return handleAnnotatedModuleClick(event, 'me_primary')">
-      <button class="settings-premium-card" onclick="console.log('[click-debug] me item clicked', 'subscribe'); if (handleAnnotatedModuleClick(event, 'me_primary')) openSubscriptionPaywall()">
+      <button class="settings-premium-card" data-me-action="subscribe" onclick="console.log('[click-debug] me item clicked', 'subscribe'); if (handleAnnotatedModuleClick(event, 'me_primary')) openSubscriptionPaywall()">
         <div class="settings-premium-top">
           <strong>Zayna <span>PLUS</span></strong>
           <span class="settings-premium-badge">40% Off</span>
@@ -2276,7 +2296,7 @@ function renderMePage() {
         </button>
       </section>
 
-      <button class="settings-verify-entry" onclick="console.log('[click-debug] me item clicked', 'verify'); openVerifyIntro()">
+      <button class="settings-verify-entry" data-me-action="verify" onclick="console.log('[click-debug] me item clicked', 'verify'); openVerifyIntro()">
         <span class="settings-verify-icon">${iconSvg('shield')}</span>
         <span>
           <strong>Verify Identity</strong>
@@ -2288,7 +2308,7 @@ function renderMePage() {
       <section class="settings-menu">
         ${settingsMenuItems.map(function(item) {
           if (item.id === "account") {
-            return '<button class="' + getModuleClass('me_balance', 'settings-menu-item') + '" data-module-id="me_balance" onclick="console.log(\'[click-debug] me item clicked\', \'coins\'); if (handleAnnotatedModuleClick(event, \'me_balance\')) openCoinRecharge()">'
+            return '<button class="' + getModuleClass('me_balance', 'settings-menu-item') + '" data-module-id="me_balance" data-me-action="coins" onclick="console.log(\'[click-debug] me item clicked\', \'coins\'); if (handleAnnotatedModuleClick(event, \'me_balance\')) openCoinRecharge()">'
               + '<span class="settings-menu-icon settings-coin-icon"></span>'
               + '<span class="settings-menu-label">Coins</span>'
               + '<span class="settings-menu-value">' + prototypeState.coinBalance + ' coins</span>'
